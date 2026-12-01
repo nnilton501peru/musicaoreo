@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0a1a" />
+<meta name="description" content="Tu biblioteca musical personal. Tu música. Tu espacio. Sin conexión." />
+<title>Harxora Vibez — Reproductor de música personal</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/png" href="./assets/icons/neon-h-music-wave-icon.png" />
+<link rel="apple-touch-icon" href="./assets/icons/neon-h-music-wave-icon.png" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body class="theme-dark">
+
+<!-- Dynamic background layers -->
+<div id="bg-layer" class="bg-layer"></div>
+<div id="bg-overlay" class="bg-overlay"></div>
+<div class="bg-noise"></div>
+
+<!-- Drop zone overlay -->
+<div id="drop-overlay" class="drop-overlay" aria-hidden="true">
+  <div class="drop-card glass">
+    <svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/>
+    </svg>
+    <h2>Suelta archivos de audio o letras</h2>
+    <p>MP3 · WAV · OGG · M4A · FLAC · AAC · LRC</p>
+  </div>
+</div>
+
+<!-- App shell -->
+<div class="app">
+  <!-- Native Audio Stream with iOS background & lock-screen persistence -->
+  <audio id="audio" preload="auto" playsinline webkit-playsinline></audio>
+
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar glass" id="sidebar" aria-label="Navegación lateral">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <img src="assets/icons/neon-h-music-wave-icon.png" alt="Harxora Vibez" class="brand-logo-img">
+      </div>
+      <div class="brand-text">
+        <h1>Harxora Vibez</h1>
+        <span>Música sin conexión</span>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Navegación principal">
+      <button class="nav-item active" data-view="home" aria-label="Inicio">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-9 9 9M5 10v10h14V10"/></svg>
+        <span>Inicio</span>
+      </button>
+      <button class="nav-item" data-view="songs" aria-label="Canciones">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span>Canciones</span>
+      </button>
+      <button class="nav-item" data-view="albums" aria-label="Álbumes">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Álbumes</span>
+      </button>
+      <button class="nav-item" data-view="artists" aria-label="Artistas">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>
+        <span>Artistas</span>
+      </button>
+      <button class="nav-item" data-view="playlists" aria-label="Listas">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h10M18 14v7M15 17l3-3 3 3"/></svg>
+        <span>Listas</span>
+      </button>
+      <button class="nav-item" data-view="favorites" aria-label="Favoritos">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0112 6a5.5 5.5 0 019.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>
+        <span>Favoritos</span>
+      </button>
+      <button class="nav-item" data-view="stats" aria-label="Estadísticas">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+        <span>Estadísticas</span>
+      </button>
+      <button class="nav-item" data-view="settings" aria-label="Ajustes">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        <span>Ajustes</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-actions">
+      <button class="btn-primary" id="add-music-btn" aria-label="Agregar música">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        Agregar música
+      </button>
+      <input type="file" id="file-input" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" multiple hidden>
+      <input type="file" id="folder-input" webkitdirectory directory multiple hidden>
+      <input type="file" id="lyrics-file-input" accept=".lrc,.txt" hidden>
+    </div>
+  </aside>
+
+  <!-- Mobile Top Bar -->
+  <header class="topbar glass" id="topbar">
+    <button class="icon-btn" id="menu-btn" aria-label="Abrir menú de navegación">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div class="topbar-brand">
+      <img src="assets/icons/neon-h-music-wave-icon.png" alt="Harxora Vibez Logo" class="topbar-logo-img">
+      <span class="topbar-title">Harxora Vibez</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="pwa-install-topbar-btn" title="Instalar app" style="display:none;" aria-label="Instalar app">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"/></svg>
+      </button>
+      <button class="icon-btn" id="add-music-btn-mobile" aria-label="Agregar música">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Scrollable Content Area -->
+  <main class="main" id="main">
+
+    <!-- HOME VIEW -->
+    <section class="view view-home active" data-view="home">
+      <div class="hero glass">
+        <div class="hero-text">
+          <p class="greeting" id="greeting">Buenas noches, Mauricio</p>
+          <h1>Bienvenido de nuevo a <span class="accent-text">Harxora Vibez</span></h1>
+          <p class="hero-sub">Tu biblioteca musical personal sin conexión. Sin cuentas ni suscripciones.</p>
+          <div class="hero-actions">
+            <button class="btn-primary" id="hero-play">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              Reproducir aleatorio
+            </button>
+            <button class="btn-ghost" id="hero-add">Agregar música</button>
+          </div>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="hero-disc">
+            <div class="hero-disc-inner"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Continue / Reproducidas recientemente -->
+      <section class="row" id="section-recent">
+        <div class="row-header">
+          <div class="row-title-wrap">
+            <h2>Reproducidas recientemente</h2>
+            <p class="row-sub">Vuelve a las canciones que escuchaste hace poco</p>
+          </div>
+          <button class="link see-all-btn" data-see-all="recent">Ver todo</button>
+        </div>
+        <div class="cards-row cards-scroll" id="recent-row">
+          <div class="empty-mini">Aún no hay reproducciones</div>
+        </div>
+      </section>
+
+      <!-- Favorites -->
+      <section class="row" id="section-favs">
+        <div class="row-header">
+          <div class="row-title-wrap">
+            <h2>Favoritos</h2>
+            <p class="row-sub">Tus canciones favoritas seleccionadas</p>
+          </div>
+          <button class="link see-all-btn" data-see-all="favorites">Ver todo</button>
+        </div>
+        <div class="cards-row cards-scroll" id="fav-row">
+          <div class="empty-mini">Toca el corazón de cualquier canción para agregarla a favoritos</div>
+        </div>
+      </section>
+
+      <!-- Playlists -->
+      <section class="row" id="section-playlists">
+        <div class="row-header">
+          <div class="row-title-wrap">
+            <h2>Tus listas</h2>
+            <p class="row-sub">Listas y colecciones personalizadas</p>
+          </div>
+          <button class="link see-all-btn" data-see-all="playlists">Ver todo</button>
+        </div>
+        <div class="cards-row cards-scroll" id="playlists-row">
+          <div class="empty-mini">Crea listas personalizadas para organizar tu biblioteca</div>
+        </div>
+      </section>
+
+      <!-- Agregadas recientemente -->
+      <section class="row" id="section-recently-added">
+        <div class="row-header">
+          <div class="row-title-wrap">
+            <h2>Agregadas recientemente</h2>
+            <p class="row-sub">Lo último que agregaste a tu biblioteca</p>
+          </div>
+          <button class="link see-all-btn" data-see-all="added">Ver todo</button>
+        </div>
+        <div class="cards-row cards-scroll" id="recently-added-row"></div>
+      </section>
+
+      <!-- Albums -->
+      <section class="row" id="section-home-albums">
+        <div class="row-header">
+          <div class="row-title-wrap">
+            <h2>Álbumes</h2>
+            <p class="row-sub">Álbumes completos de tu colección local</p>
+          </div>
+          <button class="link see-all-btn" data-see-all="albums">Ver todo</button>
+        </div>
+        <div class="cards-row cards-scroll" id="home-albums-row"></div>
+      </section>
+
+      <!-- Artists -->
+      <section class="row" id="section-home-artists">
+        <div class="row-header">
+          <div class="row-title-wrap">
+            <h2>Artistas</h2>
+            <p class="row-sub">Artistas de tu biblioteca</p>
+          </div>
+          <button class="link see-all-btn" data-see-all="artists">Ver todo</button>
+        </div>
+        <div class="cards-row cards-scroll" id="home-artists-row"></div>
+      </section>
+
+      <!-- Local Suggestions / Most Played -->
+      <section class="row" id="section-recommended">
+        <div class="row-header">
+          <div class="row-title-wrap">
+            <h2>Sugerido para ti</h2>
+            <p class="row-sub">Canciones más escuchadas y sugerencias según tus hábitos</p>
+          </div>
+          <button class="link see-all-btn" data-see-all="suggested">Ver todo</button>
+        </div>
+        <div class="cards-row cards-scroll" id="recommended-row"></div>
+      </section>
+    </section>
+
+    <!-- SONGS VIEW -->
+    <section class="view view-songs" data-view="songs">
+      <div class="view-header">
+        <div>
+          <h1>Todas las canciones</h1>
+          <p class="view-subtitle" id="songs-count-sub">0 canciones</p>
+        </div>
+        <div class="view-tools">
+          <div class="search glass">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input type="text" id="search-input" placeholder="Buscar título, artista, álbum, género..." aria-label="Buscar en la biblioteca">
+            <button class="search-clear-btn" id="search-clear-btn" style="display:none;" aria-label="Borrar búsqueda">✕</button>
+          </div>
+          <select id="sort-select" class="glass select" aria-label="Orden">
+            <option value="recent">Agregadas recientemente</option>
+            <option value="az">Título: A → Z</option>
+            <option value="za">Título: Z → A</option>
+            <option value="artist">Artista: A → Z</option>
+            <option value="album">Álbum: A → Z</option>
+            <option value="duration">Más larga</option>
+            <option value="mostplayed">Más reproducidas</option>
+          </select>
+        </div>
+      </div>
+      <div class="songs-list" id="songs-list">
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <h3>Tu biblioteca está vacía</h3>
+          <p>Importa tus archivos de audio descargados (MP3, WAV, FLAC, M4A, OGG) para escucharlos sin conexión.</p>
+          <div style="margin-top:16px;">
+            <button class="btn-primary" onclick="showAddMusicMenu()">Agregar archivos de música</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ALBUMS VIEW -->
+    <section class="view view-albums" data-view="albums">
+      <div class="view-header">
+        <div>
+          <h1>Álbumes</h1>
+          <p class="view-subtitle" id="albums-count-sub">0 álbumes</p>
+        </div>
+      </div>
+      <div class="grid-cards" id="albums-grid"></div>
+    </section>
+
+    <!-- ARTISTS VIEW -->
+    <section class="view view-artists" data-view="artists">
+      <div class="view-header">
+        <div>
+          <h1>Artistas</h1>
+          <p class="view-subtitle" id="artists-count-sub">0 artistas</p>
+        </div>
+      </div>
+      <div class="grid-cards" id="artists-grid"></div>
+    </section>
+
+    <!-- PLAYLISTS VIEW -->
+    <section class="view view-playlists" data-view="playlists">
+      <div class="view-header">
+        <div>
+          <h1>Listas</h1>
+          <p class="view-subtitle" id="playlists-count-sub">0 listas</p>
+        </div>
+        <button class="btn-primary" id="new-playlist-btn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          Nueva lista
+        </button>
+      </div>
+      <div class="grid-cards" id="playlists-grid"></div>
+    </section>
+
+    <!-- FAVORITES VIEW -->
+    <section class="view view-favorites" data-view="favorites">
+      <div class="view-header">
+        <div>
+          <h1>Favoritos</h1>
+          <p class="view-subtitle" id="favorites-count-sub">0 canciones</p>
+        </div>
+        <div class="view-tools" id="fav-actions" style="display:none;">
+          <button class="btn-primary" id="fav-play-all">Reproducir todo</button>
+          <button class="btn-ghost" id="fav-shuffle-all">Aleatorio</button>
+        </div>
+      </div>
+      <div class="songs-list" id="favorites-list"></div>
+    </section>
+
+    <!-- STATISTICS VIEW -->
+    <section class="view view-stats" data-view="stats">
+      <div class="view-header">
+        <div>
+          <h1>Estadísticas de música local</h1>
+          <p class="view-subtitle">Calculado 100 % sin conexión a partir de tu historial de reproducción</p>
+        </div>
+      </div>
+
+      <div class="stats-overview-grid">
+        <div class="stat-card glass">
+          <div class="stat-icon">🎵</div>
+          <div class="stat-val" id="stat-total-tracks">0</div>
+          <div class="stat-label">Total de canciones</div>
+        </div>
+        <div class="stat-card glass">
+          <div class="stat-icon">🎤</div>
+          <div class="stat-val" id="stat-total-artists">0</div>
+          <div class="stat-label">Artistas únicos</div>
+        </div>
+        <div class="stat-card glass">
+          <div class="stat-icon">💿</div>
+          <div class="stat-val" id="stat-total-albums">0</div>
+          <div class="stat-label">Álbumes</div>
+        </div>
+        <div class="stat-card glass">
+          <div class="stat-icon">⏱️</div>
+          <div class="stat-val" id="stat-total-listening-time">0m</div>
+          <div class="stat-label">Tiempo de reproducción (app)</div>
+        </div>
+      </div>
+
+      <div class="stats-sections-grid">
+        <div class="setting-card glass">
+          <h3>Canciones más reproducidas</h3>
+          <p class="muted">Las canciones que más escuchas.</p>
+          <div id="stat-top-tracks" class="stats-ranked-list"></div>
+        </div>
+
+        <div class="setting-card glass">
+          <h3>Artistas principales</h3>
+          <p class="muted">Según la cantidad de canciones y tu actividad de escucha.</p>
+          <div id="stat-top-artists" class="stats-ranked-list"></div>
+        </div>
+
+        <div class="setting-card glass">
+          <h3>Géneros</h3>
+          <p class="muted">Extraído de los metadatos de los archivos.</p>
+          <div id="stat-genres-list" class="stats-ranked-list"></div>
+        </div>
+
+        <div class="setting-card glass">
+          <h3>Almacenamiento y estado de la biblioteca</h3>
+          <p class="muted">Métricas del almacenamiento de audio en IndexedDB.</p>
+          <div class="storage-meter-box">
+            <div class="storage-bar"><div class="storage-bar-fill" id="stats-storage-bar"></div></div>
+            <div class="storage-labels">
+              <span id="stats-storage-used">Calculando…</span>
+              <span id="stats-storage-status">Persistente</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DETAIL VIEW (Album / Artist / Playlist) -->
+    <section class="view view-detail" data-view="detail">
+      <button class="back-btn" id="detail-back">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+        Volver
+      </button>
+      <div class="detail-header">
+        <div class="detail-art" id="detail-art"></div>
+        <div class="detail-meta">
+          <span class="detail-kind" id="detail-kind"></span>
+          <h1 id="detail-title"></h1>
+          <p id="detail-sub"></p>
+          <div class="detail-actions">
+            <button class="btn-primary" id="detail-play">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              Reproducir
+            </button>
+            <button class="btn-ghost" id="detail-shuffle">Aleatorio</button>
+            <button class="btn-ghost" id="detail-rename" style="display:none">Renombrar</button>
+            <button class="btn-ghost danger" id="detail-delete" style="display:none">Borrar</button>
+          </div>
+        </div>
+      </div>
+      <div class="songs-list" id="detail-songs"></div>
+    </section>
+
+    <!-- SETTINGS VIEW -->
+    <section class="view view-settings" data-view="settings">
+      <div class="view-header"><h1>Ajustes</h1><p class="view-subtitle">Versión 2.1 · Mauricio</p></div>
+
+      <div class="settings-grid">
+        <!-- PWA Installation -->
+        <div class="setting-card glass" id="pwa-install-card">
+          <h3>Aplicación web progresiva</h3>
+          <p class="muted">Instala Harxora Vibez en la pantalla de inicio de tu dispositivo para reproducir sin conexión al instante.</p>
+          <div id="pwa-install-action-area">
+            <button class="btn-primary" id="pwa-install-btn">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"/></svg>
+              Instalar Harxora Vibez
+            </button>
+          </div>
+          <div class="pwa-guide-box" id="pwa-guide-box" style="margin-top:12px;">
+            <p class="guide-tip"><strong>iOS / iPadOS:</strong> Toca el botón Compartir en Safari y elige <em>"Agregar a pantalla de inicio"</em>.</p>
+            <p class="guide-tip"><strong>Android:</strong> Toca el menú del navegador (⋮) y selecciona <em>"Instalar app"</em> o <em>"Agregar a pantalla de inicio"</em>.</p>
+            <p class="guide-tip"><strong>Desktop (Chrome/Edge):</strong> Haz clic en el ícono de instalar en la barra de direcciones.</p>
+          </div>
+        </div>
+
+        <!-- Appearance & Theme Presets Studio -->
+        <div class="setting-card glass" id="setting-theme-presets">
+          <div class="setting-header-flex">
+            <div>
+              <h3>Temas</h3>
+              <p class="muted">Temas visuales con paletas armoniosas, superficies de vidrio esmerilado y brillo.</p>
+            </div>
+            <button class="btn-ghost small-btn" id="btn-reset-appearance" title="Restablecer toda la apariencia a los valores predeterminados">Restablecer apariencia</button>
+          </div>
+          <div class="theme-preset-grid" id="theme-preset-grid">
+            <button class="theme-card active" data-theme="midnight" aria-label="Tema: Medianoche">
+              <div class="theme-preview preview-midnight">
+                <div class="theme-preview-bar"></div>
+                <div class="theme-preview-pill"></div>
+              </div>
+              <div class="theme-card-info">
+                <span class="theme-card-title">Medianoche</span>
+                <span class="theme-card-desc">Negro OLED puro, acento índigo profundo, contraste intenso</span>
+              </div>
+            </button>
+            <button class="theme-card" data-theme="neon" aria-label="Tema: Neón cibernético">
+              <div class="theme-preview preview-neon">
+                <div class="theme-preview-bar"></div>
+                <div class="theme-preview-pill"></div>
+              </div>
+              <div class="theme-card-info">
+                <span class="theme-card-title">Neón cibernético</span>
+                <span class="theme-card-desc">Pizarra de carbono, cian eléctrico y brillo magenta vivo</span>
+              </div>
+            </button>
+            <button class="theme-card" data-theme="glass" aria-label="Tema: Vidrio aéreo">
+              <div class="theme-preview preview-glass-theme">
+                <div class="theme-preview-bar"></div>
+                <div class="theme-preview-pill"></div>
+              </div>
+              <div class="theme-card-info">
+                <span class="theme-card-title">Vidrio aéreo</span>
+                <span class="theme-card-desc">Capas de vidrio cristalino esmerilado, desenfoque refractivo</span>
+              </div>
+            </button>
+            <button class="theme-card" data-theme="minimal" aria-label="Tema: Nórdico minimal">
+              <div class="theme-preview preview-minimal-theme">
+                <div class="theme-preview-bar"></div>
+                <div class="theme-preview-pill"></div>
+              </div>
+              <div class="theme-card-info">
+                <span class="theme-card-title">Nórdico minimal</span>
+                <span class="theme-card-desc">Carbón monocromo plano, plata limpia, sin brillos</span>
+              </div>
+            </button>
+            <button class="theme-card" data-theme="immersive" aria-label="Tema: Inmersivo">
+              <div class="theme-preview preview-immersive-theme">
+                <div class="theme-preview-bar"></div>
+                <div class="theme-preview-pill"></div>
+              </div>
+              <div class="theme-card-info">
+                <span class="theme-card-title">Inmersivo</span>
+                <span class="theme-card-desc">Degradado de crepúsculo cósmico, atmósfera violeta radiante</span>
+              </div>
+            </button>
+            <button class="theme-card" data-theme="aurora" aria-label="Tema: Aurora boreal">
+              <div class="theme-preview preview-aurora">
+                <div class="theme-preview-bar"></div>
+                <div class="theme-preview-pill"></div>
+              </div>
+              <div class="theme-card-info">
+                <span class="theme-card-title">Aurora</span>
+                <span class="theme-card-desc">Auroras boreales fluidas, jade esmeralda y reflejo morado</span>
+              </div>
+            </button>
+            <button class="theme-card" data-theme="light" aria-label="Tema: Luz de día">
+              <div class="theme-preview preview-light">
+                <div class="theme-preview-bar"></div>
+                <div class="theme-preview-pill"></div>
+              </div>
+              <div class="theme-card-info">
+                <span class="theme-card-title">Luz de día</span>
+                <span class="theme-card-desc">Porcelana nítida, sombras suaves de luz diurna, azul real</span>
+              </div>
+            </button>
+            <button class="theme-card" data-theme="classic" aria-label="Tema: Clásico audiófilo">
+              <div class="theme-preview preview-classic-theme">
+                <div class="theme-preview-bar"></div>
+                <div class="theme-preview-pill"></div>
+              </div>
+              <div class="theme-card-info">
+                <span class="theme-card-title">Clásico audiófilo</span>
+                <span class="theme-card-desc">Carbón mate de estudio con detalles ámbar de bronce cálido</span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Accent Color -->
+        <div class="setting-card glass" id="setting-accent-color">
+          <h3>Color de acento</h3>
+          <p class="muted">Personaliza los controles, los brillos del disco, las pestañas activas y los deslizadores.</p>
+          <div class="color-row" id="accent-color-row">
+            <button class="color-dot active" style="--c:#7c5cff" data-color="#7c5cff" title="Morado vibrante"></button>
+            <button class="color-dot" style="--c:#00d4ff" data-color="#00d4ff" title="Cian eléctrico"></button>
+            <button class="color-dot" style="--c:#ff3b6b" data-color="#ff3b6b" title="Rosa intenso"></button>
+            <button class="color-dot" style="--c:#10b981" data-color="#10b981" title="Verde esmeralda"></button>
+            <button class="color-dot" style="--c:#f59e0b" data-color="#f59e0b" title="Dorado ámbar"></button>
+            <button class="color-dot" style="--c:#ef4444" data-color="#ef4444" title="Rojo carmesí"></button>
+            <button class="color-dot" style="--c:#a855f7" data-color="#a855f7" title="Violeta neón"></button>
+            <button class="color-dot" style="--c:#3b82f6" data-color="#3b82f6" title="Azul real"></button>
+            <label class="color-dot custom-color" title="Selector de color personalizado">
+              <input type="color" id="custom-accent" value="#7c5cff">
+            </label>
+          </div>
+        </div>
+
+        <!-- Transparencia y efecto vidrio -->
+        <div class="setting-card glass" id="setting-transparency-blur">
+          <h3>Transparencia y efecto vidrio</h3>
+          <p class="muted">Ajusta los paneles de vidrio translúcido, la opacidad de las superficies y la intensidad del desenfoque.</p>
+          <label class="slider-row">
+            <span>Opacidad de superficies (<span id="surface-alpha-val">55%</span>)</span>
+            <input type="range" id="surface-alpha-slider" min="5" max="95" value="55" step="1">
+          </label>
+          <label class="slider-row">
+            <span>Desenfoque del vidrio (<span id="blur-val">30px</span>)</span>
+            <input type="range" id="blur-slider" min="0" max="60" value="30">
+          </label>
+          <label class="slider-row">
+            <span>Oscurecer fondo (<span id="dim-val">55%</span>)</span>
+            <input type="range" id="dim-slider" min="0" max="90" value="55">
+          </label>
+        </div>
+
+        <!-- Custom Wallpaper & Scope -->
+        <div class="setting-card glass" id="setting-wallpaper">
+          <h3>Fondo y fondo de pantalla</h3>
+          <p class="muted">Sube tu propio fondo o elige texturas predefinidas. Configura dónde se ve.</p>
+          <div class="wallpaper-controls">
+            <label class="btn-primary" style="cursor:pointer;">
+              <input type="file" id="wallpaper-input" accept="image/*" hidden>
+              Subir fondo
+            </label>
+            <button class="btn-ghost" id="wallpaper-clear">Quitar</button>
+          </div>
+          <div class="wallpaper-presets-row" id="wallpaper-presets" style="margin-top:10px;">
+            <button class="chip active" data-wp="none">Predeterminado</button>
+            <button class="chip" data-wp="aurora">Brillo aurora</button>
+            <button class="chip" data-wp="nebula">Nebulosa cósmica</button>
+            <button class="chip" data-wp="mesh">Cuadrícula cibernética</button>
+          </div>
+          <div class="setting-sub-group" style="margin-top:14px;">
+            <span class="setting-sub-label">Dónde se ve el fondo:</span>
+            <div class="segmented-control" id="wallpaper-scope-control">
+              <button class="segment-btn active" data-scope="app">Toda la app</button>
+              <button class="segment-btn" data-scope="player">Solo el reproductor</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Apariencia del reproductor Style -->
+        <div class="setting-card glass" id="setting-player-style">
+          <div class="setting-header-flex">
+            <div>
+              <h3>Apariencia del reproductor</h3>
+              <p class="muted">Personaliza el estilo del mini reproductor y del reproductor completo sin afectar la reproducción.</p>
+            </div>
+            <label class="toggle-row inline-toggle" title="Igualar al tema general">
+              <span>Igualar al tema</span>
+              <input type="checkbox" id="player-match-theme-toggle" class="switch" checked>
+            </label>
+          </div>
+          <div class="player-style-grid" id="player-style-grid">
+            <button class="player-style-card active" data-style="glass" aria-label="Estilo A: Vidrio">
+              <div class="style-preview preview-glass">
+                <div class="preview-mini-pill"></div>
+              </div>
+              <div class="style-meta">
+                <span class="style-name">Vidrio</span>
+                <span class="style-desc">Vidrio translúcido esmerilado, desenfoque sutil, reflejos suaves</span>
+              </div>
+            </button>
+            <button class="player-style-card" data-style="immersive" aria-label="Estilo B: Inmersivo">
+              <div class="style-preview preview-immersive">
+                <div class="preview-mini-pill"></div>
+              </div>
+              <div class="style-meta">
+                <span class="style-name">Inmersivo</span>
+                <span class="style-desc">Fondo cinematográfico con brillo ambiental radiante</span>
+              </div>
+            </button>
+            <button class="player-style-card" data-style="minimal" aria-label="Estilo C: Minimal">
+              <div class="style-preview preview-minimal">
+                <div class="preview-mini-pill"></div>
+              </div>
+              <div class="style-meta">
+                <span class="style-name">Minimal</span>
+                <span class="style-desc">Estética oscura y plana, claridad sin distracciones</span>
+              </div>
+            </button>
+            <button class="player-style-card" data-style="transparent" aria-label="Estilo D: Transparente">
+              <div class="style-preview preview-transparent">
+                <div class="preview-mini-pill"></div>
+              </div>
+              <div class="style-meta">
+                <span class="style-name">Transparente</span>
+                <span class="style-desc">Superficies ultra transparentes con contraste nítido</span>
+              </div>
+            </button>
+            <button class="player-style-card" data-style="dynamic" aria-label="Estilo E: Portada dinámica">
+              <div class="style-preview preview-dynamic">
+                <div class="preview-mini-pill"></div>
+              </div>
+              <div class="style-meta">
+                <span class="style-name">Portada dinámica</span>
+                <span class="style-desc">Se adapta a los colores de la portada actual</span>
+              </div>
+            </button>
+            <button class="player-style-card" data-style="classic" aria-label="Estilo F: Clásico">
+              <div class="style-preview preview-classic">
+                <div class="preview-mini-pill"></div>
+              </div>
+              <div class="style-meta">
+                <span class="style-name">Clásico</span>
+                <span class="style-desc">Fondo oscuro mate sólido, controles tradicionales</span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Layout Density & Card Radii -->
+        <div class="setting-card glass" id="setting-layout-density">
+          <h3>Diseño y densidad de la interfaz</h3>
+          <p class="muted">Ajusta el espaciado, la suavidad de las esquinas y la visibilidad de las miniaturas.</p>
+          <div class="setting-sub-group">
+            <span class="setting-sub-label">Densidad:</span>
+            <div class="segmented-control" id="density-control">
+              <button class="segment-btn active" data-density="comfortable">Cómoda</button>
+              <button class="segment-btn" data-density="compact">Compacta</button>
+            </div>
+          </div>
+          <div class="setting-sub-group">
+            <span class="setting-sub-label">Radio de esquinas:</span>
+            <div class="segmented-control" id="radius-control">
+              <button class="segment-btn active" data-radius="rounded">Redondeado (18px)</button>
+              <button class="segment-btn" data-radius="soft">Suave (10px)</button>
+              <button class="segment-btn" data-radius="sharp">Recto (4px)</button>
+            </div>
+          </div>
+          <div class="setting-sub-group">
+            <span class="setting-sub-label">Tamaño de tarjetas:</span>
+            <div class="segmented-control" id="grid-size-control">
+              <button class="segment-btn" data-grid="compact">Compacta</button>
+              <button class="segment-btn active" data-grid="standard">Estándar</button>
+              <button class="segment-btn" data-grid="large">Grande</button>
+            </div>
+          </div>
+          <label class="toggle-row">
+            <span>Mostrar portada en el mini reproductor</span>
+            <input type="checkbox" id="mini-art-toggle" checked class="switch">
+          </label>
+          <label class="toggle-row">
+            <span>Efecto de brillo al pasar el cursor</span>
+            <input type="checkbox" id="card-glow-toggle" checked class="switch">
+          </label>
+        </div>
+
+        <!-- Tipografía y tamaño de letra -->
+        <div class="setting-card glass" id="setting-typography">
+          <h3>Tipografía y tamaño de letra</h3>
+          <p class="muted">Elige el estilo de la fuente y el tamaño del texto.</p>
+          <div class="setting-sub-group">
+            <span class="setting-sub-label">Estilo de fuente:</span>
+            <div class="segmented-control" id="font-family-control">
+              <button class="segment-btn active" data-font="modern">Sans moderna</button>
+              <button class="segment-btn" data-font="rounded">Redondeada limpia</button>
+              <button class="segment-btn" data-font="tech">Geométrica tech</button>
+              <button class="segment-btn" data-font="mono">Acento monoespaciado</button>
+            </div>
+          </div>
+          <div class="setting-sub-group">
+            <span class="setting-sub-label">Escala de texto:</span>
+            <div class="segmented-control" id="font-scale-control">
+              <button class="segment-btn" data-scale="small">Pequeño (92%)</button>
+              <button class="segment-btn active" data-scale="standard">Estándar (100%)</button>
+              <button class="segment-btn" data-scale="large">Grande (108%)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Movimiento y efectos visuales -->
+        <div class="setting-card glass" id="setting-motion-effects">
+          <h3>Movimiento y efectos visuales</h3>
+          <p class="muted">Personaliza las transiciones, el halo ambiental y las preferencias de movimiento.</p>
+          <div class="setting-sub-group">
+            <span class="setting-sub-label">Intensidad de animación:</span>
+            <div class="segmented-control" id="anim-speed-control">
+              <button class="segment-btn active" data-speed="full">Completa</button>
+              <button class="segment-btn" data-speed="subtle">Sutil</button>
+              <button class="segment-btn" data-speed="off">Apagada</button>
+            </div>
+          </div>
+          <label class="toggle-row">
+            <span>Halo ambiental del reproductor completo</span>
+            <input type="checkbox" id="ambient-glow-toggle" checked class="switch">
+          </label>
+          <label class="toggle-row">
+            <span>Respetar la reducción de movimiento del sistema</span>
+            <input type="checkbox" id="reduced-motion-toggle" class="switch">
+          </label>
+        </div>
+
+        <!-- Appearance Preset Backup & Export -->
+        <div class="setting-card glass" id="setting-appearance-backup">
+          <h3>Copia y compartir apariencia</h3>
+          <p class="muted">Exporta tu apariencia personalizada como archivo o importa una de otro dispositivo. Nunca modifica tus canciones ni tus listas.</p>
+          <div class="wallpaper-controls">
+            <button class="btn-primary" id="btn-export-appearance">Exportar tema</button>
+            <label class="btn-ghost" style="cursor:pointer;">
+              <input type="file" id="appearance-file-input" accept=".json" hidden>
+              Importar tema
+            </label>
+          </div>
+        </div>
+
+        <!-- Visualizer Settings -->
+        <div class="setting-card glass">
+          <h3>Modo del visualizador</h3>
+          <p class="muted">Elige cómo se muestra el visualizador en tiempo real en el reproductor completo.</p>
+          <div class="chip-row" id="viz-mode-chips">
+            <button class="chip active" data-vizmode="bars">Barras</button>
+            <button class="chip" data-vizmode="wave">Onda</button>
+            <button class="chip" data-vizmode="radial">Anillo radial</button>
+            <button class="chip" data-vizmode="minimal">Minimal</button>
+          </div>
+        </div>
+
+        <!-- Behavior Toggles -->
+        <div class="setting-card glass">
+          <h3>Comportamiento y reproducción</h3>
+          <label class="toggle-row">
+            <span>Animaciones</span>
+            <input type="checkbox" id="anim-toggle" checked class="switch">
+          </label>
+          <label class="toggle-row">
+            <span>Visualizador activado</span>
+            <input type="checkbox" id="viz-toggle" checked class="switch">
+          </label>
+          <label class="toggle-row">
+            <span>Girar portada al reproducir</span>
+            <input type="checkbox" id="rotate-toggle" checked class="switch">
+          </label>
+          <label class="toggle-row">
+            <span>Reproducir la siguiente automáticamente</span>
+            <input type="checkbox" id="autoplay-toggle" checked class="switch">
+          </label>
+          <label class="toggle-row">
+            <span>Controles en la pantalla de bloqueo</span>
+            <input type="checkbox" id="mediasession-toggle" checked class="switch">
+          </label>
+        </div>
+
+        <!-- Temporizador de apagado -->
+        <div class="setting-card glass">
+          <h3>Temporizador de apagado</h3>
+          <p class="muted">Detiene la reproducción automáticamente cuando se acaba el tiempo.</p>
+          <div class="chip-row">
+            <button class="chip" data-sleep="5">5 min</button>
+            <button class="chip" data-sleep="15">15 min</button>
+            <button class="chip" data-sleep="30">30 min</button>
+            <button class="chip" data-sleep="45">45 min</button>
+            <button class="chip" data-sleep="60">60 min</button>
+            <button class="chip" data-sleep="0">Apagado</button>
+          </div>
+          <div class="sleep-info" id="sleep-info"></div>
+        </div>
+
+        <!-- Atajos de teclado -->
+        <div class="setting-card glass">
+          <h3>Atajos de teclado</h3>
+          <div class="shortcuts">
+            <div><kbd>Espacio</kbd> Reproducir / Pausar</div>
+            <div><kbd>→</kbd> Siguiente canción</div>
+            <div><kbd>←</kbd> Canción anterior</div>
+            <div><kbd>↑</kbd> / <kbd>↓</kbd> Volumen</div>
+            <div><kbd>M</kbd> Silenciar / Activar sonido</div>
+            <div><kbd>L</kbd> Marcar como favorita</div>
+            <div><kbd>S</kbd> Alternar aleatorio</div>
+            <div><kbd>R</kbd> Alternar repetir</div>
+            <div><kbd>F</kbd> Reproductor completo</div>
+            <div><kbd>/</kbd> Ir a buscar</div>
+            <div><kbd>Esc</kbd> Cerrar ventana</div>
+          </div>
+        </div>
+
+        <!-- Local Copia de seguridad y restauración -->
+        <div class="setting-card glass">
+          <h3>Copia de seguridad y restauración</h3>
+          <p class="muted">Exporta o restaura tus listas, favoritos, metadatos, letras y ajustes en un archivo JSON.</p>
+          <div class="wallpaper-controls">
+            <button class="btn-primary" id="btn-export-backup">Exportar copia (JSON)</button>
+            <label class="btn-ghost" style="cursor:pointer;">
+              <input type="file" id="backup-file-input" accept=".json" hidden>
+              Restaurar copia
+            </label>
+          </div>
+          <small class="muted" style="display:block; margin-top:8px; line-height:1.4;">
+            <strong>Nota:</strong> Guardar los metadatos y las listas conserva la estructura de tu biblioteca, las letras y los favoritos. Los archivos de audio se quedan guardados en IndexedDB de este dispositivo.
+          </small>
+        </div>
+
+        <!-- Storage Management & Persistent Storage -->
+        <div class="setting-card glass">
+          <h3>Almacenamiento y persistencia</h3>
+          <p class="muted">Estado de IndexedDB local y durabilidad del almacenamiento del navegador.</p>
+          <div id="storage-details-box" style="margin-bottom:14px; font-size:0.9rem;">
+            <p><strong>Canciones guardadas:</strong> <span id="storage-track-count">0</span></p>
+            <p><strong>Uso estimado:</strong> <span id="storage-usage-str">Calculando…</span></p>
+            <p><strong>Almacenamiento persistente:</strong> <span id="storage-persistence-badge">Verificando…</span></p>
+          </div>
+          <div class="wallpaper-controls">
+            <button class="btn-ghost" id="btn-req-persistence">Solicitar almacenamiento persistente</button>
+            <button class="btn-ghost danger" id="clear-library">Borrar toda la biblioteca</button>
+          </div>
+        </div>
+
+        <!-- Privacy & Security -->
+        <div class="setting-card glass">
+          <h3>Privacidad y funcionamiento sin conexión</h3>
+          <p class="muted" style="line-height:1.5;">
+            Harxora Vibez procesa y guarda el 100 % de tus archivos de audio, portadas, letras y metadatos localmente en tu dispositivo, usando IndexedDB y Cache Storage. Sin rastreo, sin servidores de audio externos y sin cuentas de terceros.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="mobile-bottom-nav glass" id="mobile-bottom-nav" aria-label="Navegación móvil">
+    <button class="bottom-nav-item active" data-view="home" aria-label="Inicio">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-9 9 9M5 10v10h14V10"/></svg>
+      <span>Inicio</span>
+    </button>
+    <button class="bottom-nav-item" data-view="songs" aria-label="Canciones">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <span>Canciones</span>
+    </button>
+    <button class="bottom-nav-item" data-view="playlists" aria-label="Listas">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h10M18 14v7M15 17l3-3 3 3"/></svg>
+      <span>Listas</span>
+    </button>
+    <button class="bottom-nav-item" data-view="stats" aria-label="Estadísticas">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+      <span>Estad.</span>
+    </button>
+    <button class="bottom-nav-item" data-view="settings" aria-label="Ajustes">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      <span>Ajustes</span>
+    </button>
+  </nav>
+
+  <!-- PERSISTENT MINI PLAYER -->
+  <div class="mini-player glass" id="mini-player" role="region" aria-label="Mini reproductor">
+    <div class="mini-progress" id="mini-progress" title="Buscar posición" role="slider" aria-label="Progreso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="mini-progress-fill" id="mini-progress-fill"></div>
+    </div>
+    <div class="mini-main-content">
+      <div class="mini-art" id="mini-art" aria-hidden="true"></div>
+      <div class="mini-info" id="mini-info">
+        <div class="mini-title-wrap">
+          <span class="mini-title" id="mini-title"></span>
+          <span class="mini-time" id="mini-time"></span>
+        </div>
+        <div class="mini-artist" id="mini-artist"></div>
+      </div>
+      <div class="mini-controls">
+        <button class="icon-btn mini-btn" id="mini-like" aria-label="Marcar como favorita" title="Marcar como favorita">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0112 6a5.5 5.5 0 019.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>
+        </button>
+        <button class="icon-btn" id="mini-prev" aria-label="Canción anterior" title="Canción anterior">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 6h2v12H6zM9.5 12l10 6V6z"/></svg>
+        </button>
+        <button class="icon-btn play-btn" id="mini-play" aria-label="Reproducir o pausar" title="Reproducir o pausar">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button class="icon-btn" id="mini-next" aria-label="Siguiente canción" title="Siguiente canción">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16 6h2v12h-2zM4.5 18l10-6-10-6z"/></svg>
+        </button>
+        <button class="icon-btn expand-btn" id="expand-btn" aria-label="Expandir reproductor" title="Expandir reproductor">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 14l5-5 5 5"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPANDED FULL PLAYER -->
+  <div class="full-player" id="full-player" role="dialog" aria-modal="true" aria-label="Reproductor de audio completo">
+    <div class="full-bg" id="full-bg"></div>
+    <div class="full-inner">
+      <div class="full-main">
+        <header class="full-header">
+          <button class="icon-btn" id="full-close" aria-label="Contraer reproductor" title="Contraer reproductor">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="full-title-top">Reproduciendo</div>
+          <button class="icon-btn" id="full-queue-btn" aria-label="Mostrar cola y letra" title="Cola y letra">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h10"/></svg>
+          </button>
+        </header>
+
+        <div class="full-body">
+          <div class="art-wrap" id="art-wrap">
+            <div class="art-frame" id="art-frame">
+              <img id="full-art-img" class="art-img" alt="Portada del álbum" style="display:none;">
+              <div class="art-fallback" id="art-fallback">
+                <svg viewBox="0 0 24 24" width="68" height="68" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </div>
+              <div class="art-disc" id="art-disc" style="display:none;">
+                <div class="art-inner" id="art-inner"></div>
+              </div>
+            </div>
+            <div class="art-ambient-glow" id="art-ambient-glow"></div>
+          </div>
+
+          <div class="visualizer-container" id="visualizer-container">
+            <canvas id="visualizer" class="visualizer" aria-label="Visualizador de audio"></canvas>
+          </div>
+
+          <div class="full-meta">
+            <h2 id="full-title">—</h2>
+            <p id="full-artist">—</p>
+          </div>
+
+          <div class="seek-wrap">
+            <input type="range" id="seek" min="0" max="1000" value="0" class="seek" aria-label="Posición de la canción">
+            <div class="time-row">
+              <span id="time-current">0:00</span>
+              <span id="time-total">0:00</span>
+            </div>
+          </div>
+
+          <div class="full-controls">
+            <button class="icon-btn" id="shuffle-btn" title="Aleatorio (S)" aria-label="Alternar aleatorio">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+            </button>
+            <button class="icon-btn" id="prev-btn" title="Anterior (←)" aria-label="Canción anterior">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M6 6h2v12H6zM9.5 12l10 6V6z"/></svg>
+            </button>
+            <button class="icon-btn play-btn big" id="play-btn" title="Reproducir / Pausar (Espacio)" aria-label="Reproducir o pausar">
+              <svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <button class="icon-btn" id="next-btn" title="Siguiente (→)" aria-label="Siguiente canción">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M16 6h2v12h-2zM4.5 18l10-6-10-6z"/></svg>
+            </button>
+            <button class="icon-btn" id="repeat-btn" title="Repetir (R)" aria-label="Alternar modo repetir">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 01-4 4H3"/></svg>
+            </button>
+          </div>
+
+          <div class="full-extras">
+            <!-- Row 1: Volume Slider Strip -->
+            <div class="vol-strip" id="vol-strip">
+              <button class="icon-btn vol-btn" id="mute-btn" title="Silenciar (M)" aria-label="Silenciar o activar">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07"/></svg>
+              </button>
+              <input type="range" id="volume" min="0" max="100" value="80" class="seek small vol-slider" aria-label="Control de volumen">
+            </div>
+
+            <!-- Row 2: Perfectly Ordered Actions Toolbar -->
+            <div class="extra-actions-bar" id="extra-actions-bar">
+              <button class="icon-btn extra-btn" id="like-btn" title="Favorita (L)" aria-label="Marcar como favorita">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0112 6a5.5 5.5 0 019.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>
+              </button>
+              <button class="icon-btn extra-btn" id="full-queue-bottom-btn" title="Cola" aria-label="Mostrar cola">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h10"/></svg>
+                <span class="full-queue-badge" id="full-queue-count-badge">0</span>
+              </button>
+              <div class="speed-pill-wrap" title="Velocidad de reproducción">
+                <select id="speed-select" class="speed-select" aria-label="Velocidad de reproducción">
+                  <option value="0.5">0.5×</option>
+                  <option value="0.75">0.75×</option>
+                  <option value="1" selected>1.0×</option>
+                  <option value="1.25">1.25×</option>
+                  <option value="1.5">1.5×</option>
+                  <option value="1.75">1.75×</option>
+                  <option value="2">2.0×</option>
+                </select>
+              </div>
+              <button class="icon-btn extra-btn" id="lyrics-btn" title="Letra" aria-label="Mostrar letra">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 10h16M4 14h10M4 18h10"/></svg>
+              </button>
+              <button class="icon-btn extra-btn" id="addqueue-btn" title="Agregar a lista" aria-label="Agregar a lista">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h13M4 12h13M4 18h9M19 15v6M16 18h6"/></svg>
+              </button>
+              <button class="icon-btn extra-btn" id="fullscreen-btn" title="Pantalla completa (F)" aria-label="Alternar pantalla completa">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Integrated Responsive Side panel: Queue & Synchronized Lyrics -->
+  <aside class="side-panel glass" id="side-panel" aria-label="Panel de cola y letra">
+    <div class="side-panel-header">
+      <div class="side-tabs" role="tablist">
+        <button class="side-tab active" data-side="queue" id="side-tab-queue" role="tab" aria-selected="true">Cola</button>
+        <button class="side-tab" data-side="lyrics" id="side-tab-lyrics" role="tab" aria-selected="false">Letra</button>
+      </div>
+      <button class="icon-btn side-panel-close" id="side-panel-close" aria-label="Cerrar panel" title="Cerrar panel">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    
+    <!-- Queue View -->
+    <div class="side-content" id="side-queue" role="tabpanel" aria-labelledby="side-tab-queue">
+      <div class="queue-toolbar">
+        <div class="queue-stats-wrap">
+          <span id="queue-total-count" class="queue-count-badge">0 canciones</span>
+          <span id="queue-total-duration" class="muted" style="font-size:0.8rem;">0:00</span>
+        </div>
+        <button class="btn-ghost small-btn" id="btn-clear-queue">Vaciar cola</button>
+      </div>
+      <div id="queue-list" class="queue-list-scroll"></div>
+    </div>
+
+    <!-- Lyrics View -->
+    <div class="side-content" id="side-lyrics" style="display:none" role="tabpanel" aria-labelledby="side-tab-lyrics">
+      <div class="lyrics-toolbar">
+        <div class="lyrics-sync-badge" id="lyrics-sync-badge">Sin letra</div>
+        <div class="lyrics-actions">
+          <button class="btn-ghost small-btn" id="btn-import-lrc" title="Importar archivo .lrc o .txt">Importar archivo</button>
+          <button class="btn-ghost small-btn" id="btn-edit-lyrics" title="Escribe o pega la letra">Editar letra</button>
+        </div>
+      </div>
+      <div class="lyrics-scroll-area" id="lyrics-scroll-area">
+        <div class="lyrics-empty" id="lyrics-empty">
+          <p>🎵 No se encontró letra para esta canción</p>
+          <small>Haz clic en <strong>Importar archivo</strong> o <strong>Editar letra</strong> para agregar letra sincronizada LRC o de texto.</small>
+        </div>
+        <div class="lyrics-lines" id="lyrics-lines" style="display:none;"></div>
+      </div>
+    </div>
+  </aside>
+  <div class="side-panel-backdrop" id="side-panel-backdrop"></div>
+
+  <!-- Reusable Modal Dialog -->
+  <div class="modal" id="modal" role="dialog" aria-modal="true">
+    <div class="modal-card glass">
+      <h3 id="modal-title">Título</h3>
+      <div id="modal-body"></div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="modal-cancel">Cancelar</button>
+        <button class="btn-primary" id="modal-ok">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Metadata Editor Modal -->
+  <div class="modal" id="meta-editor-modal" role="dialog" aria-modal="true">
+    <div class="modal-card glass meta-card">
+      <h3>Editar información de la canción</h3>
+      <form id="meta-form" onsubmit="return false;">
+        <input type="hidden" id="meta-edit-id">
+        <label class="form-label">Título
+          <input type="text" id="meta-edit-title" class="glass-input" required>
+        </label>
+        <label class="form-label">Artista
+          <input type="text" id="meta-edit-artist" class="glass-input" required>
+        </label>
+        <label class="form-label">Álbum
+          <input type="text" id="meta-edit-album" class="glass-input">
+        </label>
+        <div class="form-row">
+          <label class="form-label">Género
+            <input type="text" id="meta-edit-genre" class="glass-input">
+          </label>
+          <label class="form-label">Año de lanzamiento
+            <input type="text" id="meta-edit-year" class="glass-input" placeholder="ej. 2024">
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" id="meta-edit-cancel">Cancelar</button>
+          <button type="submit" class="btn-primary" id="meta-edit-save">Guardar cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Import Progress / Summary Modal -->
+  <div class="modal" id="import-modal" role="dialog" aria-modal="true">
+    <div class="modal-card glass">
+      <h3 id="import-modal-title">Importando música…</h3>
+      <div id="import-modal-body">
+        <p id="import-modal-status" class="muted">Leyendo archivos de audio locales…</p>
+        <div class="progress-bar-container" style="margin:16px 0;">
+          <div class="progress-bar-fill" id="import-progress-fill" style="width:0%;"></div>
+        </div>
+      </div>
+      <div class="modal-actions" id="import-modal-actions" style="display:none;">
+        <button class="btn-primary" id="import-modal-done">Listo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Context Menu -->
+  <div class="ctx-menu" id="ctx-menu" role="menu"></div>
+
+</div>
+
+<!-- Application Logic -->
+<script src="script.js"></script>
+</body>
+</html>
