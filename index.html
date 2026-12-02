@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#0a0a0c">
-    <title>Mauricio · Reproductor v1.3</title>
-    <meta name="application-version" content="29">
+    <title>Mauricio · Reproductor v1.5</title>
+    <meta name="application-version" content="1.5">
     <!-- Google APIs -->
     <script async defer src="https://apis.google.com/js/api.js" onload="gapiLoaded()"></script>
     <style>
@@ -254,7 +254,7 @@
     <div class="brand">
         <div class="logo" data-icon="note"></div>
         <div>
-            <div class="title-row"><h1>Mauricio</h1><span class="version-top">Versión 29</span></div>
+            <div class="title-row"><h1>Mauricio</h1><span class="version-top">Versión 1.5</span></div>
             <p id="count">Sin canciones</p>
         </div>
     </div>
@@ -900,27 +900,62 @@
         savedBytes = (recs || []).reduce((n, r) => n + (r.size || 0), 0);
         renderList();
     }
+    function countText() {
+        return (tracks.length ? `${tracks.length} canciones` : 'Sin canciones') + (savedBytes ? ` · ${(savedBytes / 1048576).toFixed(0)} MB guardados` : '');
+    }
+    function updateMarks() {
+        document.querySelectorAll('.row').forEach(row => {
+            const t = tracks[+row.dataset.i];
+            const dl = row.querySelector('.row-dl');
+            if (!t || !dl) return;
+            const isSaved = savedKeys.has(trackKey(t));
+            dl.textContent = isSaved ? '✓' : '↓';
+            dl.classList.toggle('on', isSaved);
+            dl.title = isSaved ? 'Quitar copia del navegador' : 'Guardar en el navegador';
+        });
+        document.querySelectorAll('.block-save').forEach(b => {
+            const i = saveBtnInfo(b.dataset.drive === '1');
+            b.textContent = i.label;
+            b.className = 'block-save ' + i.cls;
+            b.disabled = !!i.disabled;
+        });
+        const c = $('count');
+        if (c) c.textContent = countText();
+    }
     function loadSaved(key) { return dbRun('readonly', s => s.get(key)).catch(() => null); }
     async function saveCopy(track, blob) {
         if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-        await dbRun('readwrite', s => s.put({ blob, size: blob.size, name: track.name, type: blob.type || track.type || '', isDrive: !!track.isDrive }, trackKey(track)));
-        await refreshSaved();
+        const key = trackKey(track);
+        const wasSaved = savedKeys.has(key);
+        await dbRun('readwrite', s => s.put({ blob, size: blob.size, name: track.name, type: blob.type || track.type || '', isDrive: !!track.isDrive }, key));
+        savedKeys.add(key);
+        if (!wasSaved) savedBytes += blob.size;
+        updateMarks();
     }
     async function removeCopy(track) {
         await dbRun('readwrite', s => s.delete(trackKey(track)));
         await refreshSaved();
     }
+    function withTimeout(promise, ms) {
+        let timer;
+        const limit = new Promise((_, reject) => {
+            timer = setTimeout(() => { const e = new Error('timeout'); e.timeout = true; reject(e); }, ms);
+        });
+        return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+    }
     async function fetchBlobFor(track) {
         if (!track.isDrive) return track;
-        const res = await driveFetch(track.id);
-        if (!res.ok) {
-            const body = await res.json().catch(() => ({}));
-            const e = new Error('HTTP ' + res.status);
-            e.httpStatus = res.status;
-            e.reason = (body.error && body.error.errors && body.error.errors[0] && body.error.errors[0].reason) || (body.error && body.error.message) || '';
-            throw e;
-        }
-        return res.blob();
+        return withTimeout((async () => {
+            const res = await driveFetch(track.id);
+            if (!res.ok) {
+                const body = await res.json().catch(() => ({}));
+                const e = new Error('HTTP ' + res.status);
+                e.httpStatus = res.status;
+                e.reason = (body.error && body.error.errors && body.error.errors[0] && body.error.errors[0].reason) || (body.error && body.error.message) || '';
+                throw e;
+            }
+            return res.blob();
+        })(), 30000);
     }
     async function toggleCopy(track) {
         if (savedKeys.has(trackKey(track))) {
@@ -942,47 +977,55 @@
         local: { running: false, done: 0, total: 0, failed: [] }
     };
     function errText(err) {
+        if (err && err.timeout) return 'tardó más de 30 segundos';
         if (err && err.httpStatus) return 'error ' + err.httpStatus + (err.reason ? ' (' + err.reason + ')' : '');
         return 'sin conexión' + (err && err.message ? ' (' + err.message + ')' : '');
     }
+    var saveJob = {
+        drive: { running: false, done: 0, total: 0, failed: [] },
+        local: { running: false, done: 0, total: 0, failed: [] }
+    };
     function saveBtnInfo(isDrive) {
-        const j = (saveJob && saveJob[isDrive ? 'drive' : 'local']) || { running: false, done: 0, total: 0, failed: [] };
-        if (j.running) return { label: `Guardando ${j.done} de ${j.total}…`, cls: 'busy', disabled: 'disabled' };
-        if (j.total && j.failed.length) return { label: `${j.total - j.failed.length} de ${j.total} guardadas`, cls: 'warn', disabled: '' };
-        if (j.total) return { label: `✓ ${j.total} guardadas`, cls: 'ok', disabled: '' };
+        const j = (saveJob && saveJob[isDrive ? 'drive' : 'local']) || { running: false, done: 0, total: 0 };
+        if (j.running) return { label: `Guardando ${j.done} de ${j.total} (${j.total ? Math.round(j.done / j.total * 100) : 0} %)`, cls: 'busy', disabled: 'disabled' };
+        const list = tracks.filter(t => !!t.isDrive === isDrive);
+        if (!list.length) return { label: 'Guardar lista', cls: '', disabled: '' };
+        const saved = list.filter(t => savedKeys.has(trackKey(t))).length;
+        if (saved === list.length) return { label: `✓ ${saved} guardadas`, cls: 'ok', disabled: '' };
+        if (saved > 0) return { label: `${saved} de ${list.length} guardadas`, cls: 'warn', disabled: '' };
         return { label: 'Guardar lista', cls: '', disabled: '' };
     }
     const pause = (ms) => new Promise(r => setTimeout(r, ms));
     async function tryOne(t) {
-        try { await saveCopy(t, await fetchBlobFor(t)); return ''; }
-        catch (err) { console.error(err); return errText(err); }
+        let msg = '';
+        for (let i = 0; i < 3; i++) {
+            try { await saveCopy(t, await fetchBlobFor(t)); return ''; }
+            catch (err) {
+                console.error(err);
+                msg = errText(err);
+                if (i < 2) await pause(i === 0 ? 2000 : 5000);
+            }
+        }
+        return msg;
     }
     async function saveAll(isDrive) {
-        const key = isDrive ? 'drive' : 'local';
-        const job = saveJob[key];
+        const job = saveJob[isDrive ? 'drive' : 'local'];
         if (job.running) return;
         const list = tracks.filter(t => !!t.isDrive === isDrive && !savedKeys.has(trackKey(t)));
         if (!list.length) { showToast('Ya están todas guardadas.', '✓'); return; }
         Object.assign(job, { running: true, done: 0, total: list.length, failed: [] });
-        renderList();
+        updateMarks();
         const failed = [];
         for (const t of list) {
             const msg = await tryOne(t);
             if (msg) failed.push({ t, msg });
             job.done++;
-            renderList();
-            await pause(400);
-        }
-        const retry = failed.splice(0);
-        for (const f of retry) {
-            await pause(800);
-            const msg = await tryOne(f.t);
-            if (msg) failed.push({ t: f.t, msg });
-            renderList();
+            updateMarks();
+            await pause(2500);
         }
         job.running = false;
-        job.failed = failed.map(f => f.msg);
-        renderList();
+        job.failed = failed;
+        updateMarks();
         if (!failed.length) {
             showToast(`✓ ${list.length} canciones guardadas.`, '✓');
         } else {
@@ -1043,10 +1086,8 @@
     }
 
     function removeSource(isDrive) {
-        if (!isDrive) {
-            const gone = tracks.filter(t => !t.isDrive && savedKeys.has(trackKey(t)));
-            Promise.all(gone.map(t => dbRun('readwrite', s => s.delete(trackKey(t))))).then(refreshSaved);
-        }
+        const gone = tracks.filter(t => !!t.isDrive === isDrive && savedKeys.has(trackKey(t)));
+        Promise.all(gone.map(t => dbRun('readwrite', s => s.delete(trackKey(t))))).then(refreshSaved);
         setTracks(tracks.filter(t => !!t.isDrive !== isDrive));
         showToast(isDrive ? 'Lista de Drive quitada.' : 'Lista del celular quitada.', '✓');
     }
@@ -1100,7 +1141,7 @@
         }
 
         $('list').replaceChildren(frag);
-        $('count').textContent = (tracks.length ? `${tracks.length} canciones` : 'Sin canciones') + (savedBytes ? ` · ${(savedBytes / 1048576).toFixed(0)} MB guardados` : '');
+        $('count').textContent = countText();
         $('sortBtn').title = `Orden: ${{folder:'carpeta',az:'A–Z',za:'Z–A'}[sortMode]}`;
         $('viewAll').classList.toggle('on', !favoritesOnly);
         $('viewFav').classList.toggle('on', favoritesOnly);
@@ -1159,6 +1200,10 @@
         fadeTo(0, 150);
 
         const track = tracks[i];
+        if (saveJob.drive.running && track && track.isDrive && !savedKeys.has(trackKey(track))) {
+            showToast('Espera, se está guardando la lista', 'i');
+            return;
+        }
         const seq = ++playSeq;
         
         // Si es de Drive, descargamos el blob primero con fetch y el token Bearer para evitar errores CORS/token expirado
